@@ -15,7 +15,12 @@
 (function () {
   var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
   if (q.get('embed') !== 'hasp') return;
-  var HASP_ID = String(q.get('hasp') || '').replace(/[^0-9]/g, '').slice(0, 12);
+  // P5 (HASP_STORE=agol): a HASP id is its PROD GlobalID (lower case, no braces); older links carry the
+  // numeric WRI_HASP_V5 OBJECTID (the server maps those). Keep either as a string, never as a number.
+  var HASP_ID = (function (v) {
+    v = String(v || '').trim().replace(/[{}]/g, '').toLowerCase();
+    return /^\d{1,12}$/.test(v) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v) ? v : '';
+  })(q.get('hasp'));
   var NAME = String(q.get('name') || '').trim().slice(0, 120);
   var PROJECT = String(q.get('project') || '').trim().slice(0, 120);
   var INC = String(q.get('incident') || '').trim().slice(0, 64);
@@ -32,7 +37,7 @@
     // 2026-11-06 (batch 13): or by whoever signed after "Not you?" (the sign-off keeps their name in wri_recon_name)
     var signer = ''; try { signer = localStorage.getItem('wri_recon_name') || ''; } catch (e) {}
     return (rs || []).filter(function (r) {
-      return r.kind === 'hasp' && r.fields && String(r.fields.haspId) === HASP_ID &&
+      return r.kind === 'hasp' && r.fields && String(r.fields.haspId).toLowerCase() === HASP_ID &&
         (!NAME || sameName(r.fields.employeeName, NAME) || (signer && sameName(r.fields.employeeName, signer)));
     }).sort(function (x, y) { return y.created_at - x.created_at; })[0] || null;
   }
@@ -95,7 +100,7 @@
       }
     });
     function open() {
-      var stub = { objectId: Number(HASP_ID), project_name: PROJECT || 'HASP', acked: [] };
+      var stub = { objectId: /^\d+$/.test(HASP_ID) ? Number(HASP_ID) : HASP_ID, project_name: PROJECT || 'HASP', acked: [] };
       window.WRIForms.openHasp(HASP_ID, stub);
       // the HASP page already showed the plan: say so here instead of the list's hint
       $('haspHint').textContent = 'Signing the plan you read on the HASP page' + (PROJECT ? ' (' + PROJECT + ')' : '') + '.';

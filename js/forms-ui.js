@@ -1297,7 +1297,7 @@
     openHasp: function (id, stub) {
       var all = [];
       ((cfg.hasp && cfg.hasp.incidents) || []).forEach(function (i) { all = all.concat(i.hasps || []); });
-      var h = all.filter(function (x) { return String(x.objectId) === String(id); })[0] || stub;
+      var h = all.filter(function (x) { return String(x.objectId).toLowerCase() === String(id).toLowerCase(); })[0] || stub;   // P5: GUID ids (agol) are strings
       showView('hasp'); openHaspDetail(h); return h;
     } };
   document.addEventListener('DOMContentLoaded', boot);
