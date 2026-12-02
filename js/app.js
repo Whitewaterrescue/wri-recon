@@ -185,7 +185,13 @@
     });
     var pick = list.filter(function (r) { return cur && r.incident_id === cur; })[0]
       || list.filter(function (r) { return want && (r.incident_id.toLowerCase() === want || r.project_key.toLowerCase() === want); })[0]
-      || list.filter(function (r) { return r.is_primary; })[0] || list[0];
+      || (want || cur ? null : list.filter(function (r) { return r.is_primary; })[0] || list[0]);
+    if (!pick) {   // health #147: an incident was asked for but is not open; never fall back to the primary
+      var none = document.createElement('option'); none.value = ''; none.textContent = 'Pick the incident';
+      sel.insertBefore(none, sel.firstChild); sel.value = ''; setIncident(null);
+      $('incidentHint').textContent = 'Incident ' + (wantedIncident() || cur) + ' is not open. Pick the incident to file to.';
+      return;
+    }
     sel.value = pick.incident_id; setIncident(pick);
   }
   function setIncident(r) {
